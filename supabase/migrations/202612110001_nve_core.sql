@@ -11,6 +11,31 @@ create type public.nve_payment_status as enum ('pending_review', 'approved', 're
 create type public.nve_match_status as enum ('scheduled', 'registration_open', 'registration_closed', 'in_progress', 'completed', 'cancelled');
 create type public.nve_invitation_status as enum ('pending', 'accepted', 'declined', 'expired', 'revoked');
 
+
+-- Automatically provision a player profile for each new Supabase Auth user.
+create or replace function public.nve_handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name, email)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''),
+    coalesce(new.email, '')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists nve_auth_user_created on auth.users;
+create trigger nve_auth_user_created
+after insert on auth.users
+for each row execute function public.nve_handle_new_user();
+
 create table public.admin_users (
   user_id uuid primary key references auth.users(id) on delete cascade,
   role text not null default 'admin' check (role in ('admin','super_admin')),
@@ -307,7 +332,21 @@ begin
     raise exception 'Tournament is full';
   end if;
 
-  v_slot := v_count + 1;
+  select min(candidate)
+    into v_slot
+  from generate_series(1, v_t.max_entries) as candidate
+  where not exists (
+    select 1 from public.tournament_entries e
+    where e.tournament_id = p_tournament_id
+      and e.slot_number = candidate
+      and e.status <> 'cancelled'
+  );
+
+  if v_slot is null then
+    update public.tournaments set status = 'full' where id = p_tournament_id;
+    raise exception 'Tournament is full';
+  end if;
+
   insert into public.tournament_entries(tournament_id, captain_user_id, team_name, slot_number)
   values (p_tournament_id, v_user, nullif(trim(p_team_name), ''), v_slot)
   returning id into v_entry;
