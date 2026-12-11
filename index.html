@@ -694,7 +694,7 @@ const CONFIG = {
     tagline:'YOUR COMMUNITY. YOUR GAME. YOUR VICTORY.',
     location:'Vidyaranyapura, Bengaluru, Karnataka, India.',
     mission:'To bring local gamers together through organised, accessible and exciting esports competitions.',
-    vision:'To build a strong esports community where players can compete, connect and grow together.',
+    vision:'To build a strong Free Fire esports community where local players can compete, connect and grow together.',
     logoUrl:'https://raw.githubusercontent.com/prajith63/NVE/refs/heads/main/logo.png',
     whatsapp:'https://wa.me/916360339930', phone:'+91 6360339930',
     discord:'https://discord.gg/ZThrA3D3k',
@@ -708,49 +708,36 @@ const CONFIG = {
   runtime:{ timezone:'Asia/Kolkata' },
   payment:{
     qrUrl:'https://raw.githubusercontent.com/prajith63/NVE/refs/heads/main/nv_esports_qr.png',
-    entryFee:39,
+    entryFee:49,
     acceptedTypes:['image/jpeg','image/png','image/webp'],
     acceptedLabels:'JPG, PNG or WebP',
     maxFileSize:5*1024*1024
   },
   tournament:{
     id:'nve-free-fire-solo', game:'Free Fire', slug:'free-fire', format:'Solo',
-    entryFee:39, prize:489,
-    session:'Sunday, 6:00 PM–7:00 PM IST',
-    startTime:'6:00 PM', endTime:'7:00 PM',
-    readiness:'Players must be ready before 5:30 PM IST.',
+    entryFee:49, prize:489,
+    session:'Daily sessions · First match starts at 5:00 PM IST',
+    startTime:'5:00 PM', endTime:'To be configured by NVE admin',
+    readiness:'Players must be ready before 4:30 PM IST.',
     timezone:'Asia/Kolkata', location:'Online',
     targetCapacity:50, roomCapacity:48,
     status:'OPEN',
     description:'A focused solo lobby for local players who want a fair, organised competitive match with the NVE community.',
     rules:[
-      'Players must be ready before 5:30 PM IST on the confirmed tournament date.',
+      'Players must be ready before 4:30 PM IST for the first daily session, unless the admin announces a different time.',
       'A preferred Sunday is a request, not a confirmed booking or reserved seat.',
       'Payment is manually verified by the NVE organiser after submission.',
-      'If more than 48 players register, an additional room may be arranged by the organiser; it is not automatic.'
+      'Registration closes automatically when the configured entry capacity is reached.'
     ]
   },
   games:[
-    {slug:'free-fire',title:'Free Fire',short:'FF',status:'AVAILABLE',accent:'#39d9ff',genre:'Battle royale',description:'Fast rounds, sharp decisions, and a local solo arena ready for your next drop.'},
-    {slug:'bgmi',title:'BGMI',short:'BG',status:'COMING SOON',accent:'#ffb43b',genre:'Battle royale',description:'A future NVE battleground for squads built around coordination and composure.'},
-    {slug:'valorant',title:'Valorant',short:'VA',status:'COMING SOON',accent:'#ff4f72',genre:'Tactical shooter',description:'Precision, utility, and clutch moments are on the roadmap for NVE.'},
-    {slug:'call-of-duty-mobile',title:'Call of Duty Mobile',short:'COD',status:'COMING SOON',accent:'#89ff58',genre:'Mobile shooter',description:'A high-tempo mobile combat format is being mapped for future competition.'},
-    {slug:'pubg',title:'PUBG',short:'PUBG',status:'COMING SOON',accent:'#f3a93a',genre:'Battle royale',description:'Classic survival pressure and tactical team play, coming to the circuit later.'},
-    {slug:'fortnite',title:'Fortnite',short:'FN',status:'COMING SOON',accent:'#9e76ff',genre:'Battle royale',description:'Build, rotate, and outplay in a future NVE format.'},
-    {slug:'counter-strike-2',title:'Counter-Strike 2',short:'CS2',status:'COMING SOON',accent:'#ebc15c',genre:'Tactical shooter',description:'Round-by-round discipline and team systems are being considered for NVE.'},
-    {slug:'apex-legends',title:'Apex Legends',short:'APEX',status:'COMING SOON',accent:'#ff6b4f',genre:'Hero shooter',description:'Legends, movement, and squad strategy are queued for a future season.'},
-    {slug:'minecraft',title:'Minecraft',short:'MC',status:'COMING SOON',accent:'#7ad16a',genre:'Sandbox',description:'A community-friendly competitive format is being explored.'},
-    {slug:'clash-of-clans',title:'Clash of Clans',short:'COC',status:'COMING SOON',accent:'#e49855',genre:'Strategy',description:'Build a clan circuit with NVE when the format is ready.'},
-    {slug:'clash-royale',title:'Clash Royale',short:'CR',status:'COMING SOON',accent:'#c08bff',genre:'Strategy',description:'Quick-fire strategy matches are on the future-games board.'},
-    {slug:'efootball',title:'eFootball',short:'EF',status:'COMING SOON',accent:'#68d3ff',genre:'Sports',description:'Competitive football nights are planned for a later NVE activation.'},
-    {slug:'ea-sports-fc',title:'EA SPORTS FC',short:'FC',status:'COMING SOON',accent:'#72e3a0',genre:'Sports',description:'A football community format may join the NVE arena in future.'},
-    {slug:'roblox',title:'Roblox',short:'RBX',status:'COMING SOON',accent:'#f4f4f4',genre:'Community',description:'Community-led competitive experiences are being evaluated.'}
+    {slug:'free-fire',title:'Free Fire',short:'FF',status:'AVAILABLE',accent:'#39d9ff',genre:'Battle royale',description:'NVE is dedicated exclusively to Free Fire tournaments: Solo BR, Duo BR, Squad BR and Clash Squad.'}
   ],
   values:[
     {number:'01',title:'Community',body:'Local players deserve a place to meet, compete, and keep coming back.',icon:'◈'},
     {number:'02',title:'Competition',body:'Clear formats and focused match days keep the arena meaningful.',icon:'✦'},
     {number:'03',title:'Fairness',body:'Honest states, manual verification, and visible rules build trust.',icon:'⌁'},
-    {number:'04',title:'Growth',body:'NVE is built to add games and formats as the community grows.',icon:'↗'}
+    {number:'04',title:'Growth',body:'NVE is built to grow the Free Fire community across Solo BR, Duo BR, Squad BR and Clash Squad.',icon:'↗'}
   ],
   process:[
     ['01','DISCOVER','Find the game that feels like your arena.'],
@@ -1015,7 +1002,7 @@ function renderHome(){
             <span class="line"><span>COMMUNITY.</span></span>
             <span class="line"><span>YOUR VICTORY.</span></span>
           </h1>
-          <p class="hero-intro">Enter the arena. Discover your game. Compete with your community. <strong>No login required</strong> — pick a Sunday and register.</p>
+          <p class="hero-intro">Enter the arena. Choose your Free Fire format. Compete with your Vidyaranyapura community.</p>
           <div class="hero-actions">
             <a class="btn" href="#/tournaments">EXPLORE TOURNAMENTS <span class="arrow">↗</span></a>
             <a class="btn btn-outline" href="${brand.discord}" target="_blank" rel="noreferrer">JOIN COMMUNITY <span class="arrow">↗</span></a>
