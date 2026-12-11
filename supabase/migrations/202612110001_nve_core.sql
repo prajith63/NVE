@@ -11,6 +11,14 @@ create type public.nve_payment_status as enum ('pending_review', 'approved', 're
 create type public.nve_match_status as enum ('scheduled', 'registration_open', 'registration_closed', 'in_progress', 'completed', 'cancelled');
 create type public.nve_invitation_status as enum ('pending', 'accepted', 'declined', 'expired', 'revoked');
 
+create table public.admin_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role text not null default 'admin' check (role in ('admin','super_admin')),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+
 create or replace function public.nve_is_admin()
 returns boolean
 language sql stable security definer
@@ -44,13 +52,6 @@ create table public.profiles (
   account_status text not null default 'active' check (account_status in ('active','suspended','banned')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
-);
-
-create table public.admin_users (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  role text not null default 'admin' check (role in ('admin','super_admin')),
-  is_active boolean not null default true,
-  created_at timestamptz not null default now()
 );
 
 create table public.tournaments (
