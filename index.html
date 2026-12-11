@@ -621,6 +621,7 @@ main{position:relative;z-index:3;min-height:100vh;overflow:hidden}
   .hero-title .line span{transform:none!important}
   .hero-intro,.hero-actions,.hero-hud,.hero-stats{opacity:1!important}
 }
+.nve-portal{--np:#a78bfa}.nve-portal .page-title span{color:var(--np)}.np-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.np-panel,.np-stat{padding:clamp(16px,3vw,26px);background:linear-gradient(145deg,rgba(139,92,246,.1),transparent),var(--surface);border:1px solid rgba(167,139,250,.3);border-radius:14px;overflow-wrap:anywhere;margin:12px 0;min-width:0}.np-panel h2{font-size:22px;margin-bottom:18px}.np-panel p{line-height:1.6;margin:10px 0;color:var(--silver)}.np-field{display:grid;gap:8px;font-size:12px;color:var(--silver);margin:14px 0}.np-field input{width:100%;padding:12px;background:var(--ink);border:1px solid var(--line-2);border-radius:8px;color:white;font:inherit;font-size:15px}.np-field input:focus{outline:2px solid var(--np)}.np-wide{width:100%;justify-content:center;margin:6px 0}.np-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:center}.np-actions button:not(.btn),.np-row button{background:transparent;color:var(--np);border:1px solid var(--line-2);padding:9px;border-radius:6px;cursor:pointer}.np-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.np-stat small,.np-row small{display:block;color:var(--muted);font-size:12px;line-height:1.5}.np-stat strong{display:block;color:var(--np);font:700 28px var(--display);margin-top:8px}.np-row{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}.np-row span{color:var(--np);font-size:12px}.np-row strong{font-size:14px}.np-muted{color:var(--muted)!important}.nve-portal button:disabled{opacity:.5}.nve-portal .btn{max-width:100%;white-space:normal}@media(max-width:780px){.np-grid{grid-template-columns:1fr}.np-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -650,7 +651,7 @@ main{position:relative;z-index:3;min-height:100vh;overflow:hidden}
     <a href="#/about" data-nav="/about">ABOUT</a>
     <a href="#/contact" data-nav="/contact">CONTACT</a>
   </nav>
-  <a class="header-cta" href="https://discord.gg/ZThrA3D3k" target="_blank" rel="noreferrer">JOIN COMMUNITY <span>↗</span></a>
+  <a class="header-cta" data-player-nav href="#/login">PLAYER LOGIN</a>
   <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
 </header>
 
@@ -664,7 +665,7 @@ main{position:relative;z-index:3;min-height:100vh;overflow:hidden}
     <a href="#/about" data-nav="/about"><strong>05</strong>ABOUT NVE</a>
     <a href="#/contact" data-nav="/contact"><strong>06</strong>CONTACT</a>
   </nav>
-  <a class="drawer-cta" href="https://discord.gg/ZThrA3D3k" target="_blank" rel="noreferrer">JOIN DISCORD <span>↗</span></a>
+  <a class="drawer-cta" data-player-nav href="#/login">PLAYER LOGIN</a>
 </div>
 
 <main id="main-content" tabindex="-1"></main>
@@ -675,10 +676,11 @@ main{position:relative;z-index:3;min-height:100vh;overflow:hidden}
     <button class="modal-close" id="qr-modal-close" type="button" aria-label="Close">×</button>
     <h3 id="qr-modal-title">OFFICIAL NVE PAYMENT QR</h3>
     <img src="https://raw.githubusercontent.com/prajith63/NVE/refs/heads/main/nv_esports_qr.png" alt="NVE payment QR" />
-    <p>Verify the recipient in your UPI app before paying exactly ₹39.</p>
+    <p>Do not send payment until registration is enabled.</p>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 /* ============================================================
    NVE — SINGLE FILE APP
@@ -764,18 +766,21 @@ const state = {
 
 const routes = {
   '/': renderHome,
-  '/tournaments': renderTournaments,
+  '/tournaments': renderTournamentPortal,
+  '/login': renderLogin,
+  '/dashboard': renderDashboard,
+  '/leaderboard': renderLeaderboardPortal,
   '/games': renderGames,
-  '/games/free-fire': renderFreeFire,
+  '/games/free-fire': renderTournamentPortal,
   '/games/:game': renderGameDetails,
-  '/tournaments/free-fire-solo': renderTournamentDetails,
-  '/calendar': renderCalendar,
-  '/register': renderRegistration,
-  '/payment': renderPayment,
+  '/tournaments/free-fire-solo': renderTournamentPortal,
+  '/calendar': renderTournamentPortal,
+  '/register': renderPaused,
+  '/payment': renderPaused,
   '/how-it-works': renderHowItWorks,
   '/about': renderAbout,
   '/contact': renderContact,
-  '/submitted': renderSubmitted
+  '/submitted': renderPaused
 };
 
 /* ============================================================
@@ -878,7 +883,7 @@ function refreshLiveStatsUI(){
     el.textContent = 'LIVE REGISTRATION';
   });
 }
-setInterval(fetchLiveStats, 30000);
+// Legacy Apps Script polling disabled in this preview.
 
 /* ============================================================
    ROUTER LIFECYCLE
@@ -890,9 +895,7 @@ function render(){
   setActiveNav(path);
   routeMatch(path)();
   updateTitle(path);
-  if(path === '/' || path === '/tournaments' || path === '/tournaments/free-fire-solo' || path === '/games/free-fire'){
-    fetchLiveStats();
-  }
+  // New routes fetch Supabase directly.
 }
 function updateTitle(p){
   const n = {'/':'NVE — Your Community. Your Game. Your Victory.','/tournaments':'Tournaments — NVE','/games':'Games — NVE','/games/free-fire':'Free Fire — NVE','/tournaments/free-fire-solo':'Free Fire Solo — NVE','/calendar':'Calendar — NVE','/register':'Registration — NVE','/payment':'Payment — NVE','/how-it-works':'How It Works — NVE','/about':'About NVE','/contact':'Contact — NVE','/submitted':'Registration Submitted — NVE'};
@@ -996,7 +999,7 @@ function renderHome(){
       <div class="hero-grid" aria-hidden="true"></div>
       <div class="hero-inner">
         <div class="hero-content">
-          <span class="hero-badge">LIVE / REGISTRATION OPEN</span>
+          <span class="hero-badge">FREE FIRE / PLAYER PORTAL</span>
           <h1 class="hero-title" id="hero-title">
             <span class="line"><span>YOUR</span></span>
             <span class="line"><span>COMMUNITY.</span></span>
@@ -1008,9 +1011,9 @@ function renderHome(){
             <a class="btn btn-outline" href="${brand.discord}" target="_blank" rel="noreferrer">JOIN COMMUNITY <span class="arrow">↗</span></a>
           </div>
           <div class="hero-stats">
-            <div class="hero-stat"><small>LIVE GAMES</small><strong>01 / 14</strong></div>
-            <div class="hero-stat"><small>LIVE FORMAT</small><strong>FREE FIRE / SOLO</strong></div>
-            <div class="hero-stat"><small>REGISTRATION</small><strong style="color:var(--acid)">OPEN</strong></div>
+            <div class="hero-stat"><small>LIVE GAMES</small><strong>01 / 01</strong></div>
+            <div class="hero-stat"><small>LIVE FORMAT</small><strong>FREE FIRE</strong></div>
+            <div class="hero-stat"><small>REGISTRATION</small><strong style="color:var(--acid)">CHECK SCHEDULE</strong></div>
           </div>
         </div>
         <aside class="hud">
@@ -1018,12 +1021,11 @@ function renderHome(){
           <div class="hud-title">FREE FIRE</div>
           <div class="hud-sub">SOLO ARENA</div>
           <div class="hud-rows">
-            <div class="hud-row"><span>SESSION</span><strong>SUN 6–7 PM</strong></div>
+            <div class="hud-row"><span>SESSION</span><strong>DAILY · CHECK SCHEDULE</strong></div>
             <div class="hud-row"><span>FORMAT</span><strong>SOLO</strong></div>
-            <div class="hud-row"><span>ENTRY</span><strong>₹${tournament.entryFee}</strong></div>
+            <div class="hud-row"><span>ENTRY</span><strong>SEE SCHEDULE</strong></div>
           </div>
-          <div class="hud-bar"><div class="hud-bar-fill" data-live-bar></div></div>
-          <div class="hud-bar-label"><span>REGISTERED <span data-live-registered>0</span>/<span data-live-capacity>50</span></span><span data-live-remaining>—</span></div>
+          <div class="hud-bar-label">ACCOUNT-BASED TOURNAMENTS</div>
           <div class="hud-actions">
             <a class="btn btn-small" href="#/tournaments/free-fire-solo">DETAILS</a>
             <a class="btn btn-small btn-ghost" href="#/register">REGISTER</a>
@@ -1037,12 +1039,12 @@ function renderHome(){
         <div class="section-head">
           <div>
             <p class="kicker">01 / LIVE TOURNAMENTS</p>
-            <h2 class="section-title">THE ARENA IS <span>OPEN.</span></h2>
-            <p class="section-lead">Live player count, real remaining seats, updated directly from the organiser's registration sheet.</p>
+            <h2 class="section-title">YOUR NEXT <span>TOURNAMENT.</span></h2>
+            <p class="section-lead">View the official Supabase schedule. Registration is disabled in this development preview.</p>
           </div>
           <a class="text-link" href="#/tournaments">ALL TOURNAMENTS ↗</a>
         </div>
-        ${posterCard()}
+        <div class="info-panel"><h3>FREE FIRE TOURNAMENTS</h3><p>Solo BR · Duo BR · Squad BR · Clash Squad</p><a class="btn" href="#/tournaments">OFFICIAL SCHEDULE</a> <a class="btn btn-outline" href="#/dashboard">PLAYER ACCOUNT</a></div>
       </div>
     </section>
 
@@ -1052,9 +1054,9 @@ function renderHome(){
           <div>
             <p class="kicker">02 / GAMES</p>
             <h2 class="section-title">FIND YOUR <span>GAME.</span></h2>
-            <p class="section-lead">NVE is a multi-game community. Free Fire is live today. Thirteen more games are visibly queued for the roadmap.</p>
+            <p class="section-lead">NVE is exclusively dedicated to Free Fire.</p>
           </div>
-          <a class="text-link" href="#/games">EXPLORE ALL 14 ↗</a>
+          <a class="text-link" href="#/games">EXPLORE FREE FIRE ↗</a>
         </div>
         ${gameGrid(games.slice(0,8))}
       </div>
@@ -1113,7 +1115,7 @@ function renderGames(){
     <div class="page-hero">
       <div class="breadcrumb"><span>02</span> / GAMES</div>
       <h1 class="page-title">CHOOSE YOUR <span>WORLD.</span></h1>
-      <p class="page-lead">Fourteen games mapped into NVE discovery. Free Fire is live today; the rest are visibly queued for future community formats.</p>
+      <p class="page-lead">Free Fire is the exclusive game of NVE.</p>
     </div>
     <section class="section" style="padding-top:0">${gameGrid(games)}</section>
   </div></div>${footer()}`;
@@ -1723,7 +1725,85 @@ function initShell(){
   render();
 }
 
+const NVE_URL="https://xcafkjolpbinanabybpg.supabase.co";
+const NVE_KEY="sb_publishable_rmWegTHr0ExLMajd1yEvGQ_BW3c8vFr";
+
+const db=window.supabase?.createClient(NVE_URL,NVE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let player=null,authReady=false,mode='login',recovery=false,authError='',view=0;
+const safe=x=>esc(x??'—'), date=x=>x?new Date(x).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—', money=x=>'₹'+Number(x||0).toFixed(2);
+const formats={solo_br:'Solo BR',duo_br:'Duo BR',squad_br:'Squad BR',cs:'Clash Squad'};
+const redirect=()=>location.origin+location.pathname;
+function portal(title,body){main.innerHTML='<div class="page nve-portal"><div class="page-inner"><div class="page-hero"><p class="kicker">NVE / PLAYER PORTAL</p><h1 class="page-title">'+title+'</h1></div>'+body+'</div></div>'+footer();bindCommon();}
+function panel(title,body){return '<section class="np-panel"><h2>'+title+'</h2>'+body+'</section>';}
+function msg(t,bad=false){const e=document.querySelector('#np-msg');if(e){e.textContent=t;e.style.color=bad?'#ff718b':'#64e5ac';}}
+function navPlayer(){document.querySelectorAll('[data-player-nav]').forEach(a=>{a.href=player?'#/dashboard':'#/login';a.textContent=player?'PLAYER DASHBOARD':'PLAYER LOGIN';});}
+function field(label,name,type='text',attrs=''){return '<label class="np-field">'+label+'<input name="'+name+'" type="'+type+'" '+attrs+'></label>';}
+async function startAuth(){
+ if(!db){authReady=true;authError='Authentication library unavailable. Reload to retry.';if(['/login','/dashboard'].includes(currentPath()))render();return;}
+ const params=new URLSearchParams(location.hash.slice(1));recovery=params.get('type')==='recovery';
+ const callback=params.has('access_token')||params.has('error')||new URLSearchParams(location.search).has('code');
+ db.auth.onAuthStateChange((event,session)=>{player=session;if(event==='PASSWORD_RECOVERY')recovery=true;setTimeout(()=>{navPlayer();if(authReady&&event==='PASSWORD_RECOVERY'){mode='update';go('/login');}if(authReady&&event==='SIGNED_OUT'&&currentPath()==='/dashboard'){mode='login';go('/login');}},0);});
+ try{const {data,error}=await db.auth.getSession();player=data?.session||null;if(error)authError=error.message;}catch(e){authError=e.message;}
+ authReady=true;navPlayer();
+ if(callback||recovery){if(recovery&&player)mode='update';history.replaceState(null,'',location.pathname+(player&&!recovery?'#/dashboard':'#/login'));render();}
+ else if(['/login','/dashboard'].includes(currentPath()))render();
+}
+function renderLogin(){
+ if(!authReady)return portal('PLAYER <span>ACCESS.</span>',panel('CONNECTING','<p>Loading authentication…</p>'));
+ if(!db)return portal('PLAYER <span>ACCESS.</span>',panel('SERVICE UNAVAILABLE','<p>'+safe(authError)+'</p>'));
+ if(player&&mode!=='update')return go('/dashboard');
+ const signup=mode==='signup',reset=mode==='reset',update=mode==='update';
+ const title=signup?'CREATE ACCOUNT':reset?'RESET PASSWORD':update?'SET NEW PASSWORD':'SIGN IN';
+ portal('PLAYER <span>ACCESS.</span>','<div class="np-grid">'+panel('YOUR GAME. YOUR PROFILE.','<p>One account for all four Free Fire formats. Manage your profile, tournament entries and results.</p>')+panel(title,'<form id="np-auth">'+(signup?field('FULL NAME','name','text','required maxlength="100" autocomplete="name"'):'')+(update?'':field('EMAIL','email','email','required autocomplete="email"'))+(reset?'':field(update?'NEW PASSWORD':'PASSWORD','password','password','required '+(signup||update?'minlength="8" autocomplete="new-password"':'autocomplete="current-password"')))+'<p id="np-msg" role="status">'+safe(authError||'')+'</p><button class="btn np-wide" type="submit">'+title+'</button></form>'+(update?'':'<button class="btn btn-outline np-wide" id="np-google">CONTINUE WITH GOOGLE</button><div class="np-actions"><button data-mode="login">Sign in</button><button data-mode="signup">Create account</button><button data-mode="reset">Forgot password</button></div>'))+'</div>');
+ authError='';
+ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;renderLogin();});
+ document.querySelector('#np-google')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect()}});if(error)throw error;}catch(err){msg('Google login unavailable: '+err.message,true);b.disabled=false;}});
+ document.querySelector('#np-auth').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),b=f.querySelector('button');b.disabled=true;msg('Working…');try{const email=String(d.get('email')||'').trim(),password=String(d.get('password')||'');let res;
+ if(signup){res=await db.auth.signUp({email,password,options:{data:{full_name:String(d.get('name')||'').trim()},emailRedirectTo:redirect()}});if(res.error)throw res.error;if(!res.data.session){msg('Check your email for a verification link if your account can be created.');return;}}
+ else if(reset){res=await db.auth.resetPasswordForEmail(email,{redirectTo:redirect()});if(res.error)throw res.error;msg('If an account exists, a reset link will be sent.');return;}
+ else if(update){res=await db.auth.updateUser({password});if(res.error)throw res.error;recovery=false;mode='login';go('/dashboard');return;}
+ else {res=await db.auth.signInWithPassword({email,password});if(res.error)throw res.error;}
+ player=res.data.session;mode='login';navPlayer();go('/dashboard');
+ }catch(err){msg(err.message,true);}finally{b.disabled=false;}};
+}
+const row=(a,b,c='')=>'<div class="np-row"><div><strong>'+a+'</strong><small>'+b+'</small></div><span>'+c+'</span></div>';
+function rows(result,fn,empty){return result.error?'<p>Unable to load: '+safe(result.error.message)+'</p>':result.data?.length?result.data.map(fn).join(''):'<p class="np-muted">'+empty+'</p>';}
+const upcoming=()=>db.from('tournaments').select('id,title,format,entry_fee,max_entries,starts_at,status').in('status',['scheduled','open','full','closed']).gt('starts_at',new Date().toISOString()).order('starts_at').limit(50);
+const tournamentRows=res=>rows(res,t=>row(safe(t.title),safe(formats[t.format]||t.format)+' · '+safe(date(t.starts_at))+' IST · '+money(t.entry_fee),safe(t.status)),'No upcoming tournaments announced.');
+async function renderTournamentPortal(){
+ const token=++view,path=currentPath();portal('FREE FIRE <span>TOURNAMENTS.</span>',panel('FORMATS','<div class="np-actions">SOLO BR · DUO BR · SQUAD BR · CLASH SQUAD</div><p>Registration is disabled in this development preview. Do not send payment until enabled.</p><a class="btn" href="#/dashboard">PLAYER DASHBOARD</a>')+'<div class="np-panel" id="np-list">Loading schedule…</div>');
+ const el=document.querySelector('#np-list');if(!db){el.textContent='Tournament service unavailable.';return;}try{const res=await upcoming();if(token===view&&path===currentPath()&&el.isConnected)el.innerHTML='<h2>UPCOMING</h2>'+tournamentRows(res);}catch(e){if(el.isConnected)el.textContent='Unable to load schedule.';}
+}
+function renderPaused(){portal('REGISTRATION <span>UPGRADE.</span>',panel('REGISTRATION NOT OPEN','<p>The old payment and registration flow is disabled on this development branch. Do not send payment yet.</p><a class="btn" href="#/dashboard">PLAYER DASHBOARD</a> <a class="btn btn-outline" href="#/tournaments">TOURNAMENTS</a>'));}
+async function renderLeaderboardPortal(){
+ portal('NVE <span>LEADERBOARD.</span>','<section class="np-panel" id="np-board">Loading standings…</section>');const el=document.querySelector('#np-board');if(!db){el.textContent='Service unavailable.';return;}try{const res=await db.from('leaderboard_entries').select('entry_id,total_points,total_kills,matches_played,tournaments(title)').order('total_points',{ascending:false}).limit(100);if(el.isConnected)el.innerHTML='<h2>PUBLISHED STANDINGS</h2>'+rows(res,x=>row(safe(x.tournaments?.title||'Tournament')+' · Entry '+safe(x.entry_id.slice(0,8)),safe(x.total_kills)+' kills · '+safe(x.matches_played)+' matches',safe(x.total_points)+' pts'),'No standings published.');}catch(e){if(el.isConnected)el.textContent='Unable to load standings.';}
+}
+async function renderDashboard(){
+ if(!authReady)return portal('PLAYER <span>DASHBOARD.</span>',panel('CONNECTING','<p>Loading session…</p>'));
+ if(!db)return portal('PLAYER <span>DASHBOARD.</span>',panel('SERVICE UNAVAILABLE','<p>'+safe(authError)+'</p>'));
+ if(!player){mode='login';return go('/login');}if(recovery){mode='update';return go('/login');}
+ const uid=player.user.id,token=++view;portal('PLAYER <span>DASHBOARD.</span>',panel('LOADING','<p>Fetching your player records…</p>'));
+ try{
+ const [pr,tr,rg,py,nt]=await Promise.all([
+ db.from('profiles').select('id,full_name,email,phone,free_fire_ign,free_fire_uid,account_status').eq('id',uid).maybeSingle(),upcoming(),
+ db.from('tournament_registrations').select('id,entry_id,status,created_at,tournaments(title)').eq('user_id',uid).order('created_at',{ascending:false}).limit(100),
+ db.from('payments').select('amount,status,submitted_at,review_note').eq('user_id',uid).order('submitted_at',{ascending:false}).limit(100),
+ db.from('notifications').select('id,title,message,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(100)]);
+ const ids=[...new Set((rg.data||[]).map(x=>x.entry_id))];const results=ids.length?await db.from('match_results').select('placement,kills,total_points,prize_earned,matches(tournaments(title))').in('entry_id',ids).limit(100):{data:[],error:null};
+ if(token!==view||currentPath()!=='/dashboard'||player?.user.id!==uid)return;
+ const p=pr.data;const f=(label,k,attrs='')=>field(label,k,'text','value="'+safe(p[k]||'')+'" '+attrs);
+ const profile=p?'<p>PLAYER ID · '+safe(p.id)+'</p><p>Account: '+safe(p.account_status)+'</p><form id="np-profile">'+f('FULL NAME','full_name','required maxlength="100"')+f('PHONE / WHATSAPP','phone','maxlength="25"')+f('FREE FIRE IGN','free_fire_ign','required maxlength="50"')+f('FREE FIRE UID','free_fire_uid','required inputmode="numeric" pattern="[0-9]+" maxlength="30"')+field('EMAIL','email','email','readonly value="'+safe(player.user.email||p.email)+'"')+'<p id="np-msg" role="status"></p><button class="btn">SAVE PROFILE</button></form>':'<p>'+safe(pr.error?.message||'Profile unavailable. Contact NVE support.')+'</p>';
+ const stat=(label,res,count)=>'<div class="np-stat"><small>'+label+'</small><strong>'+ (res.error?'—':count)+'</strong></div>';
+ portal('PLAYER <span>DASHBOARD.</span>','<p class="page-lead">Welcome, '+safe(p?.full_name||player.user.email)+'.</p><div class="np-actions"><a class="btn btn-outline" href="#/tournaments">TOURNAMENTS</a><a class="btn btn-outline" href="#/leaderboard">LEADERBOARD</a><button class="btn btn-outline" id="np-logout">SIGN OUT</button></div><div class="np-stats">'+stat('REGISTRATIONS',rg,(rg.data||[]).length)+stat('APPROVED',rg,(rg.data||[]).filter(x=>x.status==='approved').length)+stat('PAYMENTS IN REVIEW',py,(py.data||[]).filter(x=>x.status==='pending_review').length)+stat('UNREAD',nt,(nt.data||[]).filter(x=>!x.read_at).length)+'</div><div class="np-grid">'+panel('MY PROFILE',profile)+panel('UPCOMING TOURNAMENTS',tournamentRows(tr))+panel('MY REGISTRATIONS',rows(rg,x=>row(safe(x.tournaments?.title),safe(date(x.created_at)),safe(x.status)),'No registrations yet.'))+panel('PAYMENT STATUS',rows(py,x=>row(money(x.amount),safe(date(x.submitted_at))+' '+safe(x.review_note||''),safe(x.status)),'No payments yet.'))+panel('MATCH HISTORY',rows(results,x=>row(safe(x.matches?.tournaments?.title||'Match'),safe(x.kills)+' kills · '+safe(x.total_points)+' points','#'+safe(x.placement)),'No published results yet.'))+panel('NOTIFICATIONS',rows(nt,x=>row(safe(x.title),safe(x.message)+' · '+safe(date(x.created_at)),x.read_at?'READ':'<button data-read="'+safe(x.id)+'">MARK READ</button>'),'No notifications yet.'))+panel('ACCOUNT SETTINGS','<p>'+safe(player.user.email)+'</p><button class="btn btn-outline" id="np-reset">SEND PASSWORD RESET</button><p id="np-reset-msg" role="status"></p>')+'</div>');
+ document.querySelector('#np-profile')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),d=new FormData(f),payload=Object.fromEntries(['full_name','phone','free_fire_ign','free_fire_uid'].map(k=>[k,String(d.get(k)||'').trim()]));if(!payload.full_name||!payload.free_fire_ign||!/^\d+$/.test(payload.free_fire_uid))return msg('Complete all required player fields.',true);b.disabled=true;try{const {error}=await db.from('profiles').update(payload).eq('id',uid).select('id').single();if(error)throw error;msg('Profile saved.');}catch(err){msg(err.message,true);}finally{b.disabled=false;}});
+ document.querySelector('#np-logout').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const {error}=await db.auth.signOut();if(error)throw error;player=null;mode='login';navPlayer();go('/login');}catch(err){toast(err.message,'error');b.disabled=false;}};
+ document.querySelector('#np-reset').onclick=async e=>{const b=e.currentTarget,el=document.querySelector('#np-reset-msg');b.disabled=true;try{const {error}=await db.auth.resetPasswordForEmail(player.user.email,{redirectTo:redirect()});if(error)throw error;el.textContent='Check your email.';}catch(err){el.textContent=err.message;}finally{b.disabled=false;}};
+ document.querySelectorAll('[data-read]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await db.from('notifications').update({read_at:new Date().toISOString()}).eq('id',b.dataset.read).eq('user_id',uid);if(error){toast(error.message,'error');b.disabled=false;}else renderDashboard();});
+ }catch(e){if(token===view&&currentPath()==='/dashboard')portal('PLAYER <span>DASHBOARD.</span>',panel('UNABLE TO LOAD','<p>'+safe(e.message)+'</p><a class="btn" href="#/login">ACCOUNT</a>'));}
+}
+
 initShell();
+startAuth();
 })();
 </script>
 </body>
