@@ -1,0 +1,1 @@
+create extension if not exists pg_cron; select cron.schedule('nve-daily-tournament-tick','* * * * *','select nve_private.schedule_tick()');
